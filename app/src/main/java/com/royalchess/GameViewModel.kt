@@ -59,6 +59,30 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (!v) cancelPending() else if (humanTurn && result == null) prefetchAnalysis()
     }
 
+    // ---- progress (persisted) ----------------------------------------------------------------
+    var solved by mutableStateOf(prefs.getString("solved", "").orEmpty().split(",").mapNotNull { it.toIntOrNull() }.toSet()); private set
+    var wins by mutableIntStateOf(prefs.getInt("wins", 0)); private set
+    var losses by mutableIntStateOf(prefs.getInt("losses", 0)); private set
+    var draws by mutableIntStateOf(prefs.getInt("draws", 0)); private set
+    var bestBeaten by mutableIntStateOf(prefs.getInt("bestBeaten", 0)); private set
+    private var recorded = false
+
+    fun markSolved(i: Int) {
+        solved = solved + i
+        prefs.edit().putString("solved", solved.joinToString(",")).apply()
+    }
+
+    private fun record(r: GameResult) {
+        if (recorded || mode != Mode.VS_BOT) return
+        recorded = true
+        when {
+            r.winnerWhite == null -> draws++
+            r.winnerWhite == playerWhite -> { wins++; bestBeaten = maxOf(bestBeaten, level) }
+            else -> losses++
+        }
+        prefs.edit().putInt("wins", wins).putInt("losses", losses).putInt("draws", draws).putInt("bestBeaten", bestBeaten).apply()
+    }
+
     // ---- game state ----------------------------------------------------------------------------
     var mode by mutableStateOf(Mode.VS_BOT); private set
     var playerWhite by mutableStateOf(true); private set
@@ -103,6 +127,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         keys.add(position.key())
         analysis = null; analysisKey = null
         hasGame = true
+        recorded = false
         afterMove()
     }
 
@@ -116,7 +141,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun afterMove() {
         val st = position.status()
         val rep = keys.count { it == keys.last() } >= 3
-        result = when {
+        val r = when {
             st == Status.CHECKMATE -> GameResult(!position.whiteToMove, Reason.MATE)
             st == Status.STALEMATE -> GameResult(null, Reason.STALEMATE)
             st == Status.DRAW_FIFTY -> GameResult(null, Reason.FIFTY)
@@ -124,7 +149,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             rep -> GameResult(null, Reason.REPETITION)
             else -> null
         }
-        if (result != null) return
+        result = r
+        if (r != null) { record(r); return }
         if (mode == Mode.VS_BOT && !humanTurn) startBot() else prefetchAnalysis()
     }
 
@@ -299,7 +325,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (result != null) return
         cancelJobs()
         val winnerWhite = if (mode == Mode.VS_BOT) !playerWhite else !position.whiteToMove
-        result = GameResult(winnerWhite, Reason.RESIGN)
+        val r = GameResult(winnerWhite, Reason.RESIGN)
+        result = r
+        record(r)
     }
 
     fun flipBoard() { flipManual = !flipManual }

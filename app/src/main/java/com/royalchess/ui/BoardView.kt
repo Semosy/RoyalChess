@@ -322,20 +322,7 @@ fun BoardView(
 
         // ---- pieces --------------------------------------------------------------------------
         fun drawGlyph(piece: Int, cx: Float, cy: Float, s: Float, alpha: Float) {
-            val t = abs(piece)
-            val white = piece > 0
-            val style = TextStyle(fontSize = (sqPx * 0.92f).toSp())
-            val layout = tm.measure(glyphOf(t), style)
-            val w = layout.size.width.toFloat()
-            val h = layout.size.height.toFloat()
-            withTransform({ translate(cx, cy); scale(s, s, Offset.Zero) }) {
-                val tl = Offset(-w / 2f, -h / 2f)
-                drawText(
-                    layout, color = if (white) theme.whiteEdge else theme.blackEdge, topLeft = tl, alpha = alpha,
-                    drawStyle = Stroke(width = sqPx * 0.075f, join = StrokeJoin.Round),
-                )
-                drawText(layout, color = if (white) theme.whiteFill else theme.blackFill, topLeft = tl, alpha = alpha)
-            }
+            drawVectorPiece(abs(piece), piece > 0, theme, cx, cy, sqPx * 0.94f * s / 100f, alpha)
         }
         fun drawPieceAt(piece: Int, u: Float, v: Float, lift: Float, alpha: Float) {
             val c = cell(u, v)

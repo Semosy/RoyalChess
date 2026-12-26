@@ -195,7 +195,12 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
             ) {
                 val res = vm.result
                 when {
-                    res != null -> ResultCard(res, vm, theme) { showNew = true }
+                    res != null -> ResultCard(
+                        res, vm, theme, onNew = { showNew = true },
+                        onNext = if (res.winnerWhite != null && res.winnerWhite == vm.playerWhite && vm.mode == Mode.VS_BOT && vm.level < 10) {
+                            { vm.chooseLevel(vm.level + 1); vm.newGame(vm.mode, vm.playerWhite) }
+                        } else null,
+                    )
                     vm.pending != null -> PreviewCard(vm, vm.pendingInfo, theme)
                     vm.mode == Mode.VS_BOT && vm.coach && vm.humanTurn -> IdleTip(vm, theme)
                 }
@@ -254,7 +259,7 @@ private fun PlayerStrip(white: Boolean, pos: Position, vm: GameViewModel, theme:
                 .background(if (white) theme.whiteFill else theme.blackFill)
                 .border(1.5.dp, if (active) theme.accent else (if (white) theme.whiteEdge else theme.blackEdge).copy(alpha = 0.6f), CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text(glyphOf(KING), color = if (white) theme.whiteEdge else theme.blackEdge, fontSize = 16.sp) }
+        ) { PieceIcon(KING, white, theme, 22.dp) }
         Spacer(Modifier.width(10.dp))
         Text(name, color = INK, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         if (thinking) {
@@ -349,13 +354,16 @@ private fun PreviewCard(vm: GameViewModel, info: PendingInfo?, theme: BoardTheme
 }
 
 @Composable
-private fun ResultCard(r: GameResult, vm: GameViewModel, theme: BoardTheme, onNew: () -> Unit) {
+private fun ResultCard(r: GameResult, vm: GameViewModel, theme: BoardTheme, onNew: () -> Unit, onNext: (() -> Unit)?) {
     CardBox(theme.accent) {
         Text(
             resultText(r, vm, vm.arabic), color = INK, fontSize = 18.sp,
             fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold,
         )
-        Pill(tr("New game", "مباراة جديدة"), theme.accent, filled = true) { onNew() }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onNext != null) Pill(tr("Next level", "المستوى التالي"), theme.accent, filled = true) { onNext() }
+            Pill(tr("New game", "مباراة جديدة"), theme.accent, filled = onNext == null) { onNew() }
+        }
     }
 }
 
@@ -391,7 +399,7 @@ private fun PromotionDialog(vm: GameViewModel, theme: BoardTheme) {
                                 .background(if (white) theme.dark else theme.light)
                                 .clickable { vm.promote(t) },
                             contentAlignment = Alignment.Center,
-                        ) { Text(glyphOf(t), color = if (white) theme.whiteFill else theme.blackFill, fontSize = 38.sp) }
+                        ) { PieceIcon(t, white, theme, 48.dp) }
                     }
                 }
             }

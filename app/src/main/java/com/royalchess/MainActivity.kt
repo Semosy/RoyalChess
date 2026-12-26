@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.royalchess.ui.GameScreen
 import com.royalchess.ui.GuideScreen
 import com.royalchess.ui.HomeScreen
+import com.royalchess.ui.PuzzleScreen
 import com.royalchess.ui.LocalArabic
 
 class MainActivity : ComponentActivity() {
@@ -48,7 +49,8 @@ fun App(vm: GameViewModel = viewModel()) {
             when (screen) {
                 "game" -> GameScreen(vm) { screen = "home" }
                 "guide" -> GuideScreen(vm) { screen = "home" }
-                else -> HomeScreen(vm, onPlay = { screen = "game" }, onGuide = { screen = "guide" })
+                "puzzles" -> PuzzleScreen(vm) { screen = "home" }
+                else -> HomeScreen(vm, onPlay = { screen = "game" }, onGuide = { screen = "guide" }, onPuzzles = { screen = "puzzles" })
             }
         }
     }

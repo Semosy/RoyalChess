@@ -27,10 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.royalchess.GameViewModel
 import com.royalchess.Mode
+import com.royalchess.chess.PUZZLES
 import com.royalchess.chess.Position
+import androidx.compose.ui.draw.clip
 
 @Composable
-fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit, onGuide: () -> Unit) {
+fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit, onGuide: () -> Unit, onPuzzles: () -> Unit) {
     val theme = themeById(vm.themeId)
     var dialog by remember { mutableStateOf<Mode?>(null) }
     var showLook by remember { mutableStateOf(false) }
@@ -67,11 +69,10 @@ fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit, onGuide: () -> Unit) {
                 Pill(tr("Two players", "لاعبان"), theme.accent, Modifier.weight(1f)) { dialog = Mode.TWO_PLAYERS }
                 Pill(tr("Piece guide", "دليل القطع"), theme.accent, Modifier.weight(1f)) { onGuide() }
             }
-            Text(tr("Coming next", "قريباً"), color = INK_DIM, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Pill(tr("Puzzles", "تمارين"), theme.accent, Modifier.fillMaxWidth()) { onPuzzles() }
+            StatsCard(vm, theme)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(tr("Puzzles", "تمارين"), theme.accent, enabled = false) {}
-                Pill(tr("Openings", "افتتاحيات"), theme.accent, enabled = false) {}
-                Pill(tr("Progress", "تقدّمي"), theme.accent, enabled = false) {}
+                Pill(tr("Openings · soon", "افتتاحيات · قريباً"), theme.accent, enabled = false) {}
             }
         }
     }
@@ -80,4 +81,36 @@ fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit, onGuide: () -> Unit) {
         NewGameDialog(vm, m, onStart = { dialog = null; onPlay() }, onDismiss = { dialog = null })
     }
     if (showLook) LookDialog(vm) { showLook = false }
+}
+
+@Composable
+private fun StatCell(value: String, label: String, accent: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = accent, fontSize = 22.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+        Text(label, color = INK_DIM, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun StatsCard(vm: GameViewModel, theme: BoardTheme) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(tr("Your progress", "تقدّمك"), color = INK, fontSize = 15.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            StatCell("${vm.wins}", tr("Wins", "ربح"), theme.accent, Modifier.weight(1f))
+            StatCell("${vm.draws}", tr("Draws", "تعادل"), theme.accent, Modifier.weight(1f))
+            StatCell("${vm.losses}", tr("Losses", "خسارة"), theme.accent, Modifier.weight(1f))
+            StatCell("${vm.solved.size}/${PUZZLES.size}", tr("Puzzles", "تمارين"), theme.accent, Modifier.weight(1f))
+        }
+        Text(
+            if (vm.bestBeaten == 0) tr("Beat the bot to unlock the next level.", "اربح البوت لتفتح المستوى التالي.")
+            else tr("Highest level beaten: ", "أعلى مستوى ربحته: ") + vm.bestBeaten + " · " + levelName(vm.bestBeaten, vm.arabic),
+            color = INK_DIM, fontSize = 13.sp,
+        )
+    }
 }

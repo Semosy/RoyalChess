@@ -1,8 +1,16 @@
-# Royal Chess — milestone 1
+# Royal Chess — milestone 2
 
 Android chess for learning from zero. Kotlin + Jetpack Compose, minSdk 28 (Android 9).
 
-## Build
+## Build with GitHub Actions (no Android Studio needed)
+1. Create a GitHub repository and upload the project files (the contents of the `RoyalChess` folder, not the zip itself).
+2. Make sure `.github/workflows/android.yml` exists. If your phone hid the `.github` folder, create it in the GitHub web UI:
+   Add file > Create new file, type `.github/workflows/android.yml` as the name and paste the contents of `android.yml`.
+3. Open the Actions tab > "Build APK" > Run workflow (it also runs on every push).
+4. When it turns green, open the run and download the `RoyalChess-debug-apk` artifact, unzip it and install the APK.
+5. If it turns red, open the failed step and send me the red error lines.
+
+## Build locally
 1. Open this folder in a current Android Studio (it will sync Gradle and offer to update AGP/Gradle if needed).
 2. Run on a device/emulator, or Build > Build APK(s).
 3. To target Android 17 (API 37): once your Studio/AGP supports it, set `compileSdk`/`targetSdk` to 37 in `app/build.gradle.kts`.
@@ -18,8 +26,14 @@ Android chess for learning from zero. Kotlin + Jetpack Compose, minSdk 28 (Andro
 - Piece guide with 10 interactive lessons (6 pieces, castling, en passant, promotion, check & mate).
 - Arabic (RTL) and English.
 
+## Added in milestone 2
+- Hand-drawn vector pieces (`ui/PieceShapes.kt`) replace font glyphs: gradient fill, outline, per-theme colours.
+- 22 puzzles (14 mate-in-1, 8 mate-in-2). Every one was verified offline with a forced-mate solver; the app judges
+  answers with the same solver, so any valid mating line is accepted.
+- Progress: wins/draws/losses, highest level beaten, puzzles solved. "Next level" button after you beat the bot.
+
 ## Known limits (next milestones)
-- Pieces are font glyphs, and "3D" is a perspective projection. Real vector pieces and a true 3D camera are next.
+- "3D" is a perspective projection, not a rotating 3D camera yet.
 - The built-in engine is modest. Stockfish (GPL) via JNI is planned for stronger levels and game review.
-- Puzzles, openings library, statistics, sounds: not yet.
+- Openings library and sounds: not yet.
 - Code was not compiled in the authoring environment (no Android SDK there). Expect to fix a few small compile errors on first sync.
