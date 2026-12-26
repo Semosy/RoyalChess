@@ -162,11 +162,13 @@ fun BoardView(
         fun colOf(sq: Int) = if (flipped) 7 - (sq and 7) else (sq and 7)
         fun rowOf(sq: Int) = if (flipped) (sq shr 3) else 7 - (sq shr 3)
 
-        fun poly(vararg o: Offset): Path = Path().apply {
+        fun polyList(o: List<Offset>): Path = Path().apply {
             moveTo(o[0].x, o[0].y)
             for (i in 1 until o.size) lineTo(o[i].x, o[i].y)
             close()
         }
+        fun poly(a: Offset, b: Offset, c: Offset): Path = polyList(listOf(a, b, c))
+        fun poly(a: Offset, b: Offset, c: Offset, d: Offset): Path = polyList(listOf(a, b, c, d))
         fun quad(c: Float, r: Float): Path =
             poly(p.pt(c, r), p.pt(c + 1f, r), p.pt(c + 1f, r + 1f), p.pt(c, r + 1f))
 
