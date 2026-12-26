@@ -220,10 +220,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelPromotion() { promotionRequest = null; selected = -1; targets = emptySet() }
 
-    private fun choose(m: Move) { if (coach && mode == Mode.VS_BOT) setPending(m) else commit(m) }
+    private fun choose(m: Move) { if (coach && mode == Mode.VS_BOT) beginPreview(m) else commit(m) }
 
     // ---- coach ----------------------------------------------------------------------------------------
-    private fun setPending(m: Move) {
+    private fun beginPreview(m: Move) {
         pending = m; pendingInfo = null
         selected = -1; targets = emptySet(); hintMove = null; hintSan = null
         pendingJob?.cancel()
