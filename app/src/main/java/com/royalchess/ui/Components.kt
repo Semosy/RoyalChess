@@ -140,6 +140,13 @@ fun LookDialog(vm: GameViewModel, onDismiss: () -> Unit) {
                 colors = SwitchDefaults.colors(checkedTrackColor = accent, checkedThumbColor = INK_ON_GOLD),
             )
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(tr("Sound", "الصوت"), color = INK, fontSize = 15.sp)
+            Switch(
+                vm.sound, { vm.chooseSound(it) },
+                colors = SwitchDefaults.colors(checkedTrackColor = accent, checkedThumbColor = INK_ON_GOLD),
+            )
+        }
         Label(tr("Bot level: ", "مستوى البوت: ") + vm.level + " · " + levelName(vm.level, ar))
         Slider(
             vm.level.toFloat(), { vm.chooseLevel(it.roundToInt()) }, valueRange = 1f..10f, steps = 8,

@@ -11,6 +11,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.royalchess.chess.Engine
 import com.royalchess.chess.Move
+import com.royalchess.chess.Opening
+import com.royalchess.chess.Openings
 import com.royalchess.chess.Position
 import com.royalchess.chess.Scored
 import com.royalchess.chess.Status
@@ -48,6 +50,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var viewMode by mutableIntStateOf(prefs.getInt("view", 1)); private set
     var level by mutableIntStateOf(prefs.getInt("level", 1)); private set
     var coach by mutableStateOf(prefs.getBoolean("coach", true)); private set
+    var sound by mutableStateOf(prefs.getBoolean("sound", true)); private set
+    var opening by mutableStateOf<Opening?>(null); private set
+
+    private val sfx = Sfx(app)
+    fun chooseSound(v: Boolean) { sound = v; prefs.edit().putBoolean("sound", v).apply() }
+    fun playSound(kind: Sfx.Kind) { if (sound) sfx.play(kind) }
+    override fun onCleared() { sfx.release() }
 
     fun chooseArabic(v: Boolean) { arabic = v; prefs.edit().putBoolean("arabic", v).apply() }
     fun chooseTheme(id: String) { themeId = id; prefs.edit().putString("theme", id).apply() }
@@ -127,6 +136,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         keys.add(position.key())
         analysis = null; analysisKey = null
         hasGame = true
+        opening = null
         recorded = false
         afterMove()
     }
@@ -182,7 +192,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         pending = null; pendingInfo = null; hintMove = null; hintSan = null
         analysis = null; analysisKey = null; analysisJob?.cancel()
         anim = MoveAnim(++animId, m, piece, captured)
+        Openings.find(position)?.let { opening = it }
         afterMove()
+        val r = result
+        val kind = when {
+            r != null && r.reason == Reason.MATE ->
+                if (mode == Mode.VS_BOT && r.winnerWhite == playerWhite) Sfx.Kind.WIN else Sfx.Kind.MATE
+            position.inCheck(position.whiteToMove) -> Sfx.Kind.CHECK
+            captured != 0 || (kotlin.math.abs(piece) == 1 && (m.from and 7) != (m.to and 7)) -> Sfx.Kind.CAPTURE
+            else -> Sfx.Kind.MOVE
+        }
+        playSound(kind)
     }
 
     // ---- input ------------------------------------------------------------------------------------

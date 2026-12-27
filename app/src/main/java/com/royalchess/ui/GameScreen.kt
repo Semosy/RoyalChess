@@ -12,6 +12,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -159,7 +161,7 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 14.dp)) {
             // ---- top bar ----
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f)).clickable(onClick = onBack),
                     contentAlignment = Alignment.Center,
@@ -177,21 +179,33 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
             }
 
             val topWhite = vm.flipped
-            PlayerStrip(topWhite, shown, vm, theme)
-            BoardView(
-                position = shown, theme = theme, tilt = tilt, flipped = vm.flipped,
-                selected = vm.selected, targets = vm.targets,
-                lastMove = vm.pending ?: vm.lastMove, arrows = arrows,
-                anim = vm.anim, onAnimDone = { vm.onAnimDone(it) },
-                checkSquare = checkSq, onSquareTap = { vm.onSquareTap(it) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            PlayerStrip(!topWhite, shown, vm, theme)
+            // Board zone: takes all the room the bottom panels do not need. Strips + board are one centred unit,
+            // so there is never a gap between a player and the board.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val stripH = 40.dp
+                val areaH = (maxHeight - stripH * 2).coerceAtLeast(120.dp)
+                val aspect = 1f / (1f - 0.2835f * tilt)
+                val is3d = vm.viewMode == 2
+                val boardW = if (is3d) maxWidth else minOf(maxWidth, areaH * aspect)
+                val boardH = if (is3d) areaH else boardW / aspect
+                Column(Modifier.fillMaxWidth()) {
+                    PlayerStrip(topWhite, shown, vm, theme)
+                    BoardSurface(
+                        mode = vm.viewMode, tilt = tilt, position = shown, theme = theme, flipped = vm.flipped,
+                        selected = vm.selected, targets = vm.targets,
+                        lastMove = vm.pending ?: vm.lastMove, arrows = arrows,
+                        anim = vm.anim, onAnimDone = { vm.onAnimDone(it) },
+                        checkSquare = checkSq, fillSpace = true, onSquareTap = { vm.onSquareTap(it) },
+                        modifier = Modifier.fillMaxWidth().height(boardH),
+                    )
+                    PlayerStrip(!topWhite, shown, vm, theme)
+                }
+            }
 
-            // ---- coach / result / moves ----
+            // ---- coach / result / opening / moves (bounded, so the board never floats far from the thumb) ----
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 190.dp).verticalScroll(rememberScrollState()).padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val res = vm.result
                 when {
@@ -204,12 +218,18 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                     vm.pending != null -> PreviewCard(vm, vm.pendingInfo, theme)
                     vm.mode == Mode.VS_BOT && vm.coach && vm.humanTurn -> IdleTip(vm, theme)
                 }
+                vm.opening?.let { o ->
+                    Text(
+                        tr("Opening: ", "الافتتاح: ") + (if (ar) o.ar else o.en) + " · " + o.eco,
+                        color = theme.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    )
+                }
                 MoveList(vm)
             }
 
             // ---- actions ----
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 Pill(tr("Undo", "تراجع"), theme.accent, enabled = vm.sans.isNotEmpty() && vm.anim == null) { vm.undo() }

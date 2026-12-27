@@ -85,6 +85,7 @@ fun PuzzleScreen(vm: GameViewModel, onBack: () -> Unit) {
     }
 
     fun perform(from: Int, to: Int) {
+        vm.playSound(com.royalchess.Sfx.Kind.MOVE)
         val ms = pos.legalMoves().filter { it.from == from && it.to == to }
         val m = ms.firstOrNull { it.promo == QUEEN } ?: ms.firstOrNull() ?: return
         val before = pos
@@ -169,8 +170,8 @@ fun PuzzleScreen(vm: GameViewModel, onBack: () -> Unit) {
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BoardView(
-                    position = pos, theme = theme, tilt = tilt, selected = selected, targets = targets,
+                BoardSurface(
+                    mode = vm.viewMode, position = pos, theme = theme, tilt = tilt, selected = selected, targets = targets,
                     lastMove = last,
                     arrows = hint?.let { listOf(BoardArrow(it.from, it.to, Color(0xFF5BD68B).copy(alpha = 0.85f))) } ?: emptyList(),
                     anim = anim, onAnimDone = { if (anim?.id == it) anim = null },

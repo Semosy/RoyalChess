@@ -176,6 +176,7 @@ fun GuideScreen(vm: GameViewModel, onBack: () -> Unit) {
     }
 
     fun perform(from: Int, to: Int) {
+        vm.playSound(com.royalchess.Sfx.Kind.MOVE)
         val ms = pos.legalMoves().filter { it.from == from && it.to == to }
         val m = ms.firstOrNull { it.promo == QUEEN } ?: ms.firstOrNull() ?: return
         val after = pos.make(m)
@@ -237,8 +238,8 @@ fun GuideScreen(vm: GameViewModel, onBack: () -> Unit) {
             }
 
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BoardView(
-                    position = pos, theme = theme, tilt = tilt, selected = selected, targets = targets,
+                BoardSurface(
+                    mode = vm.viewMode, position = pos, theme = theme, tilt = tilt, selected = selected, targets = targets,
                     lastMove = last, anim = anim, onAnimDone = { if (anim?.id == it) anim = null },
                     showCoords = true, onSquareTap = { tap(it) }, modifier = Modifier.fillMaxWidth(),
                 )
